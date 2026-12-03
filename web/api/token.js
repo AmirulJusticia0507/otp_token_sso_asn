@@ -14,8 +14,11 @@ export default async function handler(request, response) {
     return response.status(405).json({ error: 'Method tidak diizinkan.' })
   }
 
-  const { account, password, totp } = request.body ?? {}
-  if (typeof account !== 'string' || !ACCOUNTS.has(account)
+  const { account, username: suppliedUsername, password, totp } = request.body ?? {}
+  const username = account ?? suppliedUsername
+  if (typeof username !== 'string' || !username.trim() || username.length > 128
+    || /[\u0000-\u001f\u007f]/.test(username)
+    || (account !== undefined && !ACCOUNTS.has(account))
     || typeof password !== 'string' || !password
     || typeof totp !== 'string' || !/^[0-9]{6}$/.test(totp)) {
     return response.status(400).json({ error: 'Akun, password, atau kode OTP tidak valid.' })
@@ -25,7 +28,7 @@ export default async function handler(request, response) {
     || 'https://sso.jogjaprov.go.id/realms/satriya').replace(/\/$/, '')
   const clientId = process.env.KEYCLOAK_CLIENT_ID || 'diy-gov'
   const form = new URLSearchParams({
-    username: account,
+    username: username.trim(),
     password,
     client_id: clientId,
     grant_type: 'password',

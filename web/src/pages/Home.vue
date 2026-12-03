@@ -2,8 +2,10 @@
 // Secret TOTP berada di server; browser hanya menerima kode OTP saat diminta.
 import { computed, onUnmounted, ref } from 'vue'
 import { useToast } from '../composables/useToast.js'
+import { useAuthStore } from '../stores/auth.js'
 
 const { push } = useToast()
+const auth = useAuthStore()
 const accounts = [
   'test-gov',
   'kepala.opd',
@@ -20,7 +22,8 @@ const formError = ref('')
 const secretStatus = ref('Memeriksa konfigurasi…')
 const secretConfigured = ref(false)
 const loginPassword = ref('')
-const bearerToken = ref('')
+const sessionConnected = computed(() => auth.isAuthenticated)
+const sessionIdentity = computed(() => auth.identity)
 const loginError = ref('')
 const loginBusy = ref(false)
 let timer = null
@@ -50,7 +53,6 @@ function selectAccount(value) {
   left.value = 0
   formError.value = ''
   loginPassword.value = ''
-  bearerToken.value = ''
   loginError.value = ''
   checkSecretStatus()
 }
@@ -73,7 +75,6 @@ async function generate() {
   formError.value = ''
   stop()
   code.value = ''
-  bearerToken.value = ''
   loginError.value = ''
   try {
     const response = await fetch('/api/otp', {
@@ -109,15 +110,13 @@ function clearCode() {
   left.value = 0
   formError.value = ''
   loginPassword.value = ''
-  bearerToken.value = ''
   loginError.value = ''
 }
 
-async function loginForBearer() {
+async function loginAndConnect() {
   if (loginBusy.value || !code.value) return
   loginBusy.value = true
   loginError.value = ''
-  bearerToken.value = ''
   try {
     const response = await fetch('/api/token', {
       method: 'POST',
@@ -129,23 +128,15 @@ async function loginForBearer() {
     if (!response.ok || typeof result.access_token !== 'string') {
       throw new Error(result.error || 'Login gagal.')
     }
-    bearerToken.value = result.access_token
+    const identity = await auth.exchangeWithToken(result.access_token)
+    if (!identity) throw new Error(auth.error || 'Exchange sesi Peladen gagal.')
     loginPassword.value = ''
-    push('Login berhasil. Bearer token tersedia sementara.', 'ok')
+    push('Sesi Peladen aktif.', 'ok')
   } catch (err) {
     loginError.value = err.message
   } finally {
     loginPassword.value = ''
     loginBusy.value = false
-  }
-}
-
-async function copyBearerToken() {
-  try {
-    await navigator.clipboard.writeText(bearerToken.value)
-    push('Bearer token tersalin.', 'ok')
-  } catch {
-    push('Gagal menyalin bearer token.', 'error')
   }
 }
 
@@ -160,7 +151,6 @@ async function copy() {
 
 onUnmounted(() => {
   stop()
-  bearerToken.value = ''
   loginPassword.value = ''
 })
 
@@ -269,6 +259,14 @@ checkSecretStatus()
           </div>
 
           <div class="mx-auto mt-6 max-w-sm space-y-3 text-left">
+            <div v-if="sessionConnected" class="rounded-md border border-[#b9dcc8]/30 bg-[#2f9e62]/10 px-3 py-3 text-center">
+              <p class="text-[13px] font-semibold text-[#c9f4d9]">Sesi Peladen aktif</p>
+              <p v-if="sessionIdentity?.name || sessionIdentity?.nip" class="mt-1 text-xs text-[#b7bdc8]">
+                {{ sessionIdentity.name || sessionIdentity.nip }}
+              </p>
+              <p class="mt-1 text-[10px] text-[#b7bdc8]">Cookie HttpOnly dipakai otomatis; tidak perlu disalin.</p>
+            </div>
+            <template v-else>
             <label class="block">
               <span class="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#b7bdc8]">Password akun {{ account }}</span>
               <input
@@ -279,19 +277,13 @@ checkSecretStatus()
             </label>
             <p v-if="loginError" class="rounded-md border border-[#efc4c4]/30 bg-[#c93b3b]/10 px-3 py-2 text-xs text-[#ffd1d1]">{{ loginError }}</p>
             <button
-              v-if="!bearerToken" type="button" :disabled="loginBusy || !loginPassword"
-              @click="loginForBearer"
+              type="button" :disabled="loginBusy || !loginPassword"
+              @click="loginAndConnect"
               class="w-full rounded-md bg-[#2563c9] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#1f55ad] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {{ loginBusy ? 'Login…' : 'Login & Ambil Bearer Token' }}
+              {{ loginBusy ? 'Menghubungkan…' : 'Login & Hubungkan ke Peladen' }}
             </button>
-            <button
-              v-else type="button" @click="copyBearerToken"
-              class="w-full rounded-md border border-[#b9dcc8]/40 bg-[#2f9e62]/15 px-4 py-2.5 text-[13px] font-semibold text-[#c9f4d9] transition hover:bg-[#2f9e62]/25"
-            >
-              Salin Bearer Token
-            </button>
-            <p v-if="bearerToken" class="text-center text-[10px] text-[#b7bdc8]">Token hanya sementara di memori halaman; salin segera.</p>
+            </template>
           </div>
         </div>
 

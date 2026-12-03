@@ -7,14 +7,15 @@ import { api } from '../services/api.js'
 
 // Bentuk kontrak dinormalisasi supaya komponen tidak menebak-nebak field backend.
 export function normalizeIdentity(raw) {
-  const c = raw?.identity ?? raw ?? null
+  const c = raw?.data?.identity ?? raw?.identity ?? raw ?? null
   if (!c || typeof c !== 'object') return null
-  if (!c.id && !c.user_id && !c.nip && !c.name && !c.nama) return null
+  const profile = c.profile ?? {}
+  if (!c.id && !c.user_id && !c.nip && !profile.nip && !c.name && !c.nama && !profile.name) return null
   return {
     id: c.id ?? c.user_id ?? '',
-    nip: c.nip ?? '',
-    name: c.nama ?? c.name ?? '',
-    email: c.email ?? '',
+    nip: c.nip ?? profile.nip ?? '',
+    name: c.nama ?? c.name ?? profile.name ?? '',
+    email: c.email ?? profile.email ?? '',
     role: c.role ?? '',
     operatorId: c.operator_id ?? c.id ?? c.user_id ?? '',
     raw: c,
