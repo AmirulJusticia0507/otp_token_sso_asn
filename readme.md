@@ -39,6 +39,26 @@ otp.bat
 otp.bat watch
 ```
 
+## Web PWA dan deploy Vercel
+
+Aplikasi PWA berada di folder `web/`. Untuk deploy dari Vercel, import repo ini
+lalu set **Root Directory** ke `web` (opsi Include source files outside the Root
+Directory tidak diperlukan). `web/vercel.json` mengatur `npm ci`, `npm run build`,
+output `dist`, fallback Vue Router, serta cache service worker. Vercel menyediakan
+HTTPS, yang diperlukan agar browser mengizinkan instalasi PWA.
+
+Untuk deploy lokal setelah memasang Vercel CLI:
+
+```bat
+cd web
+vercel
+vercel --prod
+```
+
+Buka URL HTTPS hasil deploy, lalu pilih **Install app** / **Add to Home Screen**
+di browser. PWA tersedia offline setelah aplikasi pertama kali dibuka online.
+Secret OTP tetap dimasukkan manual dan hanya hidup di memori tab.
+
 Login + exchange:
 
 ```bat

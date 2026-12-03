@@ -21,6 +21,7 @@ T-05 s/d T-11 (Kategori, Sub Kategori, User, Barang Masuk) milik proyek lain
 - [x] T-04 form Login SSO (username+password+TOTP via Direct Access Grant)
 - [x] T-OTP.1 halaman form Generate kode OTP (klik tombol -> kode muncul)
 - [x] PWA: installable + offline (vite-plugin-pwa, SW auto-update, ikon generated)
+- [x] T-PWA.2: konfigurasi deploy Vercel untuk app di `web/` + fallback SPA/service worker
 
 ## T-OTP.1: halaman form Generate kode OTP
 
