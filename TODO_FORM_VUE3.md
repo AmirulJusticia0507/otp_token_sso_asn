@@ -22,6 +22,8 @@ T-05 s/d T-11 (Kategori, Sub Kategori, User, Barang Masuk) milik proyek lain
 - [x] T-OTP.1 halaman form Generate kode OTP (klik tombol -> kode muncul)
 - [x] PWA: installable + offline (vite-plugin-pwa, SW auto-update, ikon generated)
 - [x] T-PWA.2: konfigurasi deploy Vercel untuk app di `web/` + fallback SPA/service worker
+- [x] T-OTP.3: secret per akun memakai vault browser terenkripsi; form setup tersembunyi dan secret tidak masuk bundle
+- [x] T-OTP.2: autocomplete label akun + pilihan akun berbentuk kartu di halaman OTP
 
 ## T-OTP.1: halaman form Generate kode OTP
 

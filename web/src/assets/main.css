@@ -1,1 +1,77 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f3f5;
+  --surface: #ffffff;
+  --hover: #f7f8fa;
+  --fg: #1b1e24;
+  --fg-2: #3a404a;
+  --muted: #5b6270;
+  --faint: #7b818c;
+  --placeholder: #8b919c;
+  --line: #dfe2e7;
+  --line-soft: #e8eaee;
+
+  --accent: #2563c9;
+  --accent-hover: #1f55ad;
+  --accent-soft: #eaf1fd;
+  --accent-line: #d3e1f8;
+  --accent-chip: #9dbcef;
+  --accent-text: #1a4a99;
+
+  --ok: #2f9e62;
+  --ok-text: #2b7a4f;
+  --ok-soft: #f2faf5;
+  --ok-line: #b9dcc8;
+  --wait: #d69a1c;
+  --wait-soft: #fef9ec;
+  --wait-line: #f3dfb0;
+  --bad: #c93b3b;
+  --bad-text: #b42f2f;
+  --bad-soft: #fff7f7;
+  --bad-line: #efc4c4;
+  --idle: #8b919c;
+
+  --side-bg: #16191f;
+  --side-fg: #b7bdc8;
+  --side-active: #262b34;
+  --brand: #3b7be8;
+
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "Public Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono {
+  font-family: var(--mono);
+}
+
+/* Latar futuristik halus untuk panel gelap Peladen */
+.peladen-dark-surface {
+  background-color: var(--side-bg);
+  background-image:
+    radial-gradient(circle at 18% 14%, rgba(59, 123, 232, 0.16), transparent 44%),
+    radial-gradient(circle at 85% 88%, rgba(37, 99, 201, 0.12), transparent 48%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Latar konten terang dengan aksen grid teknologi sangat halus */
+.peladen-light-grid {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 90% 8%, rgba(37, 99, 201, 0.06), transparent 40%),
+    linear-gradient(rgba(27, 30, 36, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(27, 30, 36, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}

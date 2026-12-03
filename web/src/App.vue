@@ -19,10 +19,8 @@ onMounted(() => {
   <AppLayout v-if="!bare">
     <RouterView />
   </AppLayout>
-  <div v-else class="min-h-screen bg-slate-50 text-slate-900">
-    <main class="mx-auto max-w-5xl px-4 py-6">
-      <RouterView />
-    </main>
+  <div v-else class="min-h-screen bg-[#f2f3f5] text-[#1b1e24]">
+    <RouterView />
   </div>
   <Toaster />
 </template>
