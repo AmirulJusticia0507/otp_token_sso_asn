@@ -24,13 +24,13 @@ T-05 s/d T-11 (Kategori, Sub Kategori, User, Barang Masuk) milik proyek lain
 
 ## T-OTP.1: halaman form Generate kode OTP
 
-- [ ] `web/src/utils/totp.js`: TOTP browser (base32 + HMAC-SHA1 murni JS, tanpa dep),
+- [x] `web/src/utils/totp.js`: TOTP browser (base32 + HMAC-SHA1 murni JS, tanpa dep),
       diuji vektor RFC 6238 di Node
-- [ ] `web/src/pages/Home.vue`: form pilih akun (label saja, TANPA secret di kode)
+- [x] `web/src/pages/Home.vue`: form pilih akun (label saja, TANPA secret di kode)
       + tempel secret (in-memory, hilang saat reload) + tombol Generate ->
       kartu kode 6 digit + countdown 30 detik + tombol Copy + tombol Bersihkan
-- [ ] Bersihkan nav `AppLayout` dari item inventori ("segera")
-- [ ] Secret TIDAK PERNAH di-hardcode, di-log, atau di-commit (hanya di memori tab)
+- [x] Bersihkan nav `AppLayout` dari item inventori ("segera")
+- [x] Secret TIDAK PERNAH di-hardcode, di-log, atau di-commit (hanya di memori tab)
 
 ## Parkir (jangan kerjakan di repo ini)
 

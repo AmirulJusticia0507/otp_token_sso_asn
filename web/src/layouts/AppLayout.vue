@@ -25,7 +25,7 @@ async function signOut() {
 <template>
   <div class="flex min-h-screen bg-slate-50 text-slate-900">
     <aside class="flex w-60 shrink-0 flex-col border-r bg-white">
-      <div class="border-b px-4 py-3 font-semibold">Pengelolaan Barang</div>
+      <div class="border-b px-4 py-3 font-semibold">OTP satriya</div>
       <nav class="flex-1 space-y-1 p-3">
         <template v-for="item in nav" :key="item.label">
           <RouterLink

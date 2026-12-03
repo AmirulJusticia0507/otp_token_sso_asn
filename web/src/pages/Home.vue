@@ -16,7 +16,7 @@ const accounts = [
   'staff.opd',
   'diskominfo.aptika',
   'diskominfo.sandi',
-  'bapperida.brida',
+  'bapperida.brids',
 ].map((a) => ({ value: a, label: a }))
 
 const account = ref(accounts[0].value)
