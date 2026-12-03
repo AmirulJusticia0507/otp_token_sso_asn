@@ -43,12 +43,12 @@ export function makeTotp(secret, now = Date.now()) {
 export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store, max-age=0')
   response.setHeader('Vary', 'Origin')
-  if (request.method !== 'POST') {
-    response.setHeader('Allow', 'POST')
+  if (!['GET', 'POST'].includes(request.method)) {
+    response.setHeader('Allow', 'GET, POST')
     return response.status(405).json({ error: 'Method tidak diizinkan.' })
   }
 
-  const { account } = request.body ?? {}
+  const account = request.method === 'GET' ? request.query?.account : request.body?.account
   if (typeof account !== 'string' || !ACCOUNTS.has(account)) {
     return response.status(400).json({ error: 'Akun tidak valid.' })
   }
@@ -63,6 +63,9 @@ export default async function handler(request, response) {
       WHERE account = ${account} AND enabled = true
       LIMIT 1
     `
+    if (request.method === 'GET') {
+      return response.status(200).json({ configured: rows.length > 0, mask: rows.length ? '••••••••' : '' })
+    }
     if (!rows.length) return response.status(404).json({ error: 'Secret akun belum disiapkan.' })
     return response.status(200).json(makeTotp(rows[0].secret))
   } catch {

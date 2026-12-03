@@ -17,6 +17,8 @@ const account = ref(accounts[0].value)
 const code = ref('')
 const left = ref(0)
 const formError = ref('')
+const secretStatus = ref('Memeriksa konfigurasi…')
+const secretConfigured = ref(false)
 let timer = null
 
 const displayCode = computed(() => {
@@ -43,6 +45,21 @@ function selectAccount(value) {
   code.value = ''
   left.value = 0
   formError.value = ''
+  checkSecretStatus()
+}
+
+async function checkSecretStatus() {
+  secretConfigured.value = false
+  secretStatus.value = 'Memeriksa konfigurasi…'
+  try {
+    const response = await fetch(`/api/otp?account=${encodeURIComponent(account.value)}`, { cache: 'no-store' })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(result.error || 'Status secret tidak tersedia.')
+    secretConfigured.value = result.configured === true
+    secretStatus.value = secretConfigured.value ? result.mask : 'Belum dikonfigurasi di server'
+  } catch {
+    secretStatus.value = 'Status secret tidak tersedia'
+  }
 }
 
 async function generate() {
@@ -96,6 +113,8 @@ async function copy() {
 onUnmounted(() => {
   stop()
 })
+
+checkSecretStatus()
 </script>
 
 <template>
@@ -128,6 +147,13 @@ onUnmounted(() => {
               <option v-for="item in accounts" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
           </label>
+
+          <div class="rounded-md border border-[#dfe2e7] bg-[#f7f8fa] px-3 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5b6270]">Secret TOTP</p>
+            <p class="mt-1 font-mono text-[13px] font-medium" :class="secretConfigured ? 'text-[#2b7a4f]' : 'text-[#9a6b0d]'">
+              {{ secretStatus }}
+            </p>
+          </div>
           <div
             v-if="formError"
             class="rounded-md border border-[#efc4c4] bg-[#fff7f7] px-3 py-2 text-xs font-medium text-[#b42f2f]"
