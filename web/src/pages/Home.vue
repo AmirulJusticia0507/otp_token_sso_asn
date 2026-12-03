@@ -1,8 +1,6 @@
 <script setup>
-// Secret TOTP dienkripsi lokal; form pengaturannya tersembunyi di panel tertutup.
-import { computed, onUnmounted, reactive, ref } from 'vue'
-import { totpNow } from '../utils/totp.js'
-import { deleteVault, saveVault, unlockVault, vaultExists } from '../utils/secretVault.js'
+// Secret TOTP berada di server; browser hanya menerima kode OTP saat diminta.
+import { computed, onUnmounted, ref } from 'vue'
 import { useToast } from '../composables/useToast.js'
 import BaseInput from '../components/BaseInput.vue'
 
@@ -21,40 +19,11 @@ const accountSearch = ref('')
 const code = ref('')
 const left = ref(0)
 const formError = ref('')
-const vaultError = ref('')
-const hasVault = ref(vaultExists())
-const unlockedSecrets = ref(null)
-const passphrase = ref('')
-const confirmPassphrase = ref('')
-const settingsPanel = ref(null)
-const setupSecrets = reactive(Object.fromEntries(accounts.map(({ value }) => [value, ''])))
 let timer = null
 
 const filteredAccounts = computed(() => {
   const query = accountSearch.value.trim().toLowerCase()
   return query ? accounts.filter((item) => item.label.toLowerCase().includes(query)) : accounts
-})
-
-const vaultBadge = computed(() => {
-  if (!hasVault.value) {
-    return {
-      label: 'Vault belum diatur',
-      cls: 'border-[#dfe2e7] bg-[#f7f8fa] text-[#5b6270]',
-      dot: 'bg-[#8b919c]',
-    }
-  }
-  if (!unlockedSecrets.value) {
-    return {
-      label: 'Vault terkunci',
-      cls: 'border-[#f3dfb0] bg-[#fef9ec] text-[#9a6b0d]',
-      dot: 'bg-[#d69a1c]',
-    }
-  }
-  return {
-    label: 'Vault terbuka',
-    cls: 'border-[#b9dcc8] bg-[#f2faf5] text-[#2b7a4f]',
-    dot: 'bg-[#2f9e62]',
-  }
 })
 
 const displayCode = computed(() => {
@@ -89,34 +58,36 @@ function matchAccount() {
   if (match) selectAccount(match.value)
 }
 
-function tick() {
-  try {
-    const secret = unlockedSecrets.value?.[account.value]
-    if (!secret) throw new Error('Secret akun tidak tersedia.')
-    const result = totpNow(secret)
-    code.value = result.code
-    left.value = result.left
-  } catch {
-    stop()
-    code.value = ''
-    left.value = 0
-  }
-}
-
-function generate() {
+async function generate() {
   formError.value = ''
   stop()
   code.value = ''
-  if (!unlockedSecrets.value) {
-    formError.value = 'Buka pengaturan akun untuk membuka penyimpanan OTP lokal.'
-    return
+  try {
+    const response = await fetch('/api/otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ account: account.value }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(result.error || 'OTP gagal dibuat.')
+    if (!/^[0-9]{6}$/.test(result.code) || !Number.isInteger(result.remaining)) {
+      throw new Error('Respons server OTP tidak valid.')
+    }
+    code.value = result.code
+    left.value = result.remaining
+    timer = setInterval(() => {
+      if (left.value <= 1) {
+        stop()
+        code.value = ''
+        left.value = 0
+        return
+      }
+      left.value -= 1
+    }, 1000)
+  } catch (err) {
+    formError.value = err.message
   }
-  if (!unlockedSecrets.value[account.value]) {
-    formError.value = 'Secret untuk akun ini belum disiapkan di perangkat ini.'
-    return
-  }
-  tick()
-  timer = setInterval(tick, 1000)
 }
 
 function clearCode() {
@@ -124,83 +95,6 @@ function clearCode() {
   code.value = ''
   left.value = 0
   formError.value = ''
-}
-
-function validateSecrets(secrets) {
-  for (const { value, label } of accounts) {
-    if (!secrets[value]?.trim()) throw new Error(`Secret TOTP akun ${label} belum diisi.`)
-    try {
-      totpNow(secrets[value].trim())
-    } catch {
-      throw new Error(`Secret TOTP akun ${label} tidak valid.`)
-    }
-  }
-}
-
-async function createVault() {
-  vaultError.value = ''
-  try {
-    if (passphrase.value.length < 10) throw new Error('Buat passphrase minimal 10 karakter.')
-    if (passphrase.value !== confirmPassphrase.value) throw new Error('Konfirmasi passphrase tidak cocok.')
-    const secrets = Object.fromEntries(accounts.map(({ value }) => [value, setupSecrets[value].trim()]))
-    validateSecrets(secrets)
-    await saveVault(secrets, passphrase.value)
-    hasVault.value = true
-    unlockedSecrets.value = secrets
-    confirmPassphrase.value = ''
-    Object.keys(setupSecrets).forEach((key) => { setupSecrets[key] = '' })
-    settingsPanel.value.open = false
-    push('Penyimpanan OTP terenkripsi tersimpan di browser ini.', 'ok')
-  } catch (err) {
-    vaultError.value = err.message
-  }
-}
-
-async function unlock() {
-  vaultError.value = ''
-  try {
-    unlockedSecrets.value = await unlockVault(passphrase.value)
-    validateSecrets(unlockedSecrets.value)
-    push('Penyimpanan OTP terbuka sampai tab ditutup atau dikunci.', 'ok')
-  } catch (err) {
-    unlockedSecrets.value = null
-    vaultError.value = err.message
-  }
-}
-
-async function updateVault() {
-  vaultError.value = ''
-  try {
-    const updated = { ...unlockedSecrets.value }
-    for (const { value } of accounts) {
-      if (setupSecrets[value].trim()) updated[value] = setupSecrets[value].trim()
-    }
-    validateSecrets(updated)
-    await saveVault(updated, passphrase.value)
-    unlockedSecrets.value = updated
-    Object.keys(setupSecrets).forEach((key) => { setupSecrets[key] = '' })
-    settingsPanel.value.open = false
-    push('Penyimpanan OTP lokal diperbarui.', 'ok')
-  } catch (err) {
-    vaultError.value = err.message
-  }
-}
-
-function lockVault() {
-  stop()
-  unlockedSecrets.value = null
-  passphrase.value = ''
-  code.value = ''
-  left.value = 0
-  push('Penyimpanan OTP dikunci.', 'ok')
-}
-
-function removeVault() {
-  if (!window.confirm('Hapus semua secret OTP terenkripsi dari browser ini?')) return
-  deleteVault()
-  lockVault()
-  hasVault.value = false
-  Object.keys(setupSecrets).forEach((key) => { setupSecrets[key] = '' })
 }
 
 async function copy() {
@@ -214,8 +108,6 @@ async function copy() {
 
 onUnmounted(() => {
   stop()
-  unlockedSecrets.value = null
-  passphrase.value = ''
 })
 </script>
 
@@ -229,13 +121,9 @@ onUnmounted(() => {
         </p>
         <h1 class="mt-0.5 text-xl font-bold tracking-tight text-[#1b1e24]">Generate Kode OTP</h1>
         <p class="mt-1 text-[13px] text-[#5b6270]">
-          Pilih akun lalu generate token TOTP. Secret hanya disimpan terenkripsi lokal di browser ini.
+          Pilih akun lalu generate token TOTP dari server.
         </p>
       </div>
-      <span :class="['inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-medium', vaultBadge.cls]">
-        <span :class="['h-2 w-2 rounded-full', vaultBadge.dot]" />
-        {{ vaultBadge.label }}
-      </span>
     </div>
 
     <!-- Grid Utama: Pilihan Akun (kiri) + Layar Token Digital (kanan) -->
@@ -400,109 +288,5 @@ onUnmounted(() => {
       </section>
     </div>
 
-    <!-- Panel Pengaturan Rahasia Akun -->
-    <details ref="settingsPanel" class="rounded-xl border border-[#dfe2e7] bg-white shadow-[0_2px_10px_rgba(22,25,31,0.03)]">
-      <summary class="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-[13px] font-semibold text-[#1b1e24] transition hover:bg-[#f7f8fa]">
-        <span class="flex items-center gap-2">
-          <span class="h-2 w-2 rounded-full" :class="vaultBadge.dot" />
-          Pengaturan rahasia akun (Vault Lokal)
-        </span>
-        <span class="font-mono text-[11px] font-medium text-[#2563c9]">Buka / Tutup</span>
-      </summary>
-
-      <div class="space-y-4 border-t border-[#e8eaee] px-5 py-4">
-        <p class="text-xs leading-relaxed text-[#5b6270]">
-          Secret tidak dikirim ke server. Buat passphrase untuk mengenkripsi penyimpanan pada browser ini.
-          Jika lupa passphrase, penyimpanan harus dihapus dan diisi ulang.
-        </p>
-
-        <template v-if="!hasVault">
-          <div class="grid gap-3 sm:grid-cols-2">
-            <BaseInput v-model="passphrase" label="Passphrase baru (minimal 10 karakter)" type="password" autocomplete="new-password" />
-            <BaseInput v-model="confirmPassphrase" label="Ulangi passphrase" type="password" autocomplete="new-password" />
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <BaseInput
-              v-for="item in accounts"
-              :key="item.value"
-              v-model="setupSecrets[item.value]"
-              :label="`Secret TOTP — ${item.label}`"
-              type="password"
-              placeholder="Secret Base32 / otpauth URL"
-              autocomplete="off"
-            />
-          </div>
-          <button
-            type="button"
-            @click="createVault"
-            class="w-full rounded-md bg-[#2563c9] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#1f55ad]"
-          >
-            Simpan terenkripsi di browser ini
-          </button>
-        </template>
-
-        <template v-else-if="!unlockedSecrets">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div class="flex-1">
-              <BaseInput v-model="passphrase" label="Passphrase penyimpanan" type="password" autocomplete="current-password" />
-            </div>
-            <button
-              type="button"
-              @click="unlock"
-              class="rounded-md bg-[#2563c9] px-5 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1f55ad]"
-            >
-              Buka penyimpanan
-            </button>
-          </div>
-        </template>
-
-        <template v-else>
-          <div class="rounded-md border border-[#b9dcc8] bg-[#f2faf5] px-3 py-2 text-xs font-medium text-[#2b7a4f]">
-            Terbuka sementara di memori tab ini.
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <BaseInput
-              v-for="item in accounts"
-              :key="item.value"
-              v-model="setupSecrets[item.value]"
-              :label="`Ganti secret — ${item.label}`"
-              type="password"
-              placeholder="Kosongkan jika tidak diganti"
-              autocomplete="off"
-            />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              @click="updateVault"
-              class="rounded-md bg-[#2563c9] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1f55ad]"
-            >
-              Simpan perubahan
-            </button>
-            <button
-              type="button"
-              @click="lockVault"
-              class="rounded-md border border-[#dfe2e7] bg-white px-4 py-2 text-[13px] font-medium text-[#3a404a] transition hover:bg-[#f7f8fa]"
-            >
-              Kunci
-            </button>
-            <button
-              type="button"
-              @click="removeVault"
-              class="rounded-md border border-[#efc4c4] bg-[#fff7f7] px-4 py-2 text-[13px] font-semibold text-[#b42f2f] transition hover:bg-[#feecec]"
-            >
-              Hapus penyimpanan
-            </button>
-          </div>
-        </template>
-
-        <div
-          v-if="vaultError"
-          class="rounded-md border border-[#efc4c4] bg-[#fff7f7] px-3 py-2 text-xs font-medium text-[#b42f2f]"
-        >
-          {{ vaultError }}
-        </div>
-      </div>
-    </details>
   </div>
 </template>
