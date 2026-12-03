@@ -19,6 +19,10 @@ const left = ref(0)
 const formError = ref('')
 const secretStatus = ref('Memeriksa konfigurasi…')
 const secretConfigured = ref(false)
+const loginPassword = ref('')
+const bearerToken = ref('')
+const loginError = ref('')
+const loginBusy = ref(false)
 let timer = null
 
 const displayCode = computed(() => {
@@ -45,6 +49,9 @@ function selectAccount(value) {
   code.value = ''
   left.value = 0
   formError.value = ''
+  loginPassword.value = ''
+  bearerToken.value = ''
+  loginError.value = ''
   checkSecretStatus()
 }
 
@@ -66,6 +73,8 @@ async function generate() {
   formError.value = ''
   stop()
   code.value = ''
+  bearerToken.value = ''
+  loginError.value = ''
   try {
     const response = await fetch('/api/otp', {
       method: 'POST',
@@ -99,6 +108,45 @@ function clearCode() {
   code.value = ''
   left.value = 0
   formError.value = ''
+  loginPassword.value = ''
+  bearerToken.value = ''
+  loginError.value = ''
+}
+
+async function loginForBearer() {
+  if (loginBusy.value || !code.value) return
+  loginBusy.value = true
+  loginError.value = ''
+  bearerToken.value = ''
+  try {
+    const response = await fetch('/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ account: account.value, password: loginPassword.value, totp: code.value }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok || typeof result.access_token !== 'string') {
+      throw new Error(result.error || 'Login gagal.')
+    }
+    bearerToken.value = result.access_token
+    loginPassword.value = ''
+    push('Login berhasil. Bearer token tersedia sementara.', 'ok')
+  } catch (err) {
+    loginError.value = err.message
+  } finally {
+    loginPassword.value = ''
+    loginBusy.value = false
+  }
+}
+
+async function copyBearerToken() {
+  try {
+    await navigator.clipboard.writeText(bearerToken.value)
+    push('Bearer token tersalin.', 'ok')
+  } catch {
+    push('Gagal menyalin bearer token.', 'error')
+  }
 }
 
 async function copy() {
@@ -112,6 +160,8 @@ async function copy() {
 
 onUnmounted(() => {
   stop()
+  bearerToken.value = ''
+  loginPassword.value = ''
 })
 
 checkSecretStatus()
@@ -216,6 +266,32 @@ checkSecretStatus()
               <span>Sisa waktu</span>
               <span :class="left <= 5 ? 'font-semibold text-[#efc4c4]' : 'text-white'">{{ left }} detik</span>
             </div>
+          </div>
+
+          <div class="mx-auto mt-6 max-w-sm space-y-3 text-left">
+            <label class="block">
+              <span class="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#b7bdc8]">Password akun {{ account }}</span>
+              <input
+                v-model="loginPassword" type="password" autocomplete="current-password"
+                class="w-full rounded-md border border-white/15 bg-white/5 px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-white/30 focus:border-[#3b7be8] focus:ring-3 focus:ring-[#3b7be8]/20"
+                placeholder="Masukkan password untuk login"
+              />
+            </label>
+            <p v-if="loginError" class="rounded-md border border-[#efc4c4]/30 bg-[#c93b3b]/10 px-3 py-2 text-xs text-[#ffd1d1]">{{ loginError }}</p>
+            <button
+              v-if="!bearerToken" type="button" :disabled="loginBusy || !loginPassword"
+              @click="loginForBearer"
+              class="w-full rounded-md bg-[#2563c9] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#1f55ad] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {{ loginBusy ? 'Login…' : 'Login & Ambil Bearer Token' }}
+            </button>
+            <button
+              v-else type="button" @click="copyBearerToken"
+              class="w-full rounded-md border border-[#b9dcc8]/40 bg-[#2f9e62]/15 px-4 py-2.5 text-[13px] font-semibold text-[#c9f4d9] transition hover:bg-[#2f9e62]/25"
+            >
+              Salin Bearer Token
+            </button>
+            <p v-if="bearerToken" class="text-center text-[10px] text-[#b7bdc8]">Token hanya sementara di memori halaman; salin segera.</p>
           </div>
         </div>
 

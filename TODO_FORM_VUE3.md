@@ -26,6 +26,7 @@ T-05 s/d T-11 (Kategori, Sub Kategori, User, Barang Masuk) milik proyek lain
 - [x] T-OTP.4: OTP diproses server dari Neon berdasarkan akun; UI tidak menerima secret
 - [x] T-OTP.5: sederhanakan layar menjadi satu pilihan akun + tombol Generate
 - [x] T-OTP.7: tampilkan status secret akun secara tersamarkan dari server
+- [x] T-OTP.8: login Keycloak dari OTP dan sediakan tombol salin bearer access token
 - [x] T-OTP.2: autocomplete label akun + pilihan akun berbentuk kartu di halaman OTP
 
 ## T-OTP.1: halaman form Generate kode OTP
