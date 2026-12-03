@@ -156,7 +156,7 @@ onUnmounted(() => {
       </section>
 
       <!-- Panel Kanan: Layar Token Digital Futuristik -->
-      <section class="peladen-dark-surface flex flex-col justify-between rounded-xl border border-white/10 p-5 text-white shadow-[0_16px_40px_rgba(22,25,31,0.16)] lg:col-span-5">
+      <section class="peladen-dark-surface mx-auto flex w-full max-w-xl flex-col justify-between rounded-xl border border-white/10 p-5 text-white shadow-[0_16px_40px_rgba(22,25,31,0.16)] lg:col-span-12">
         <div class="flex items-center justify-between border-b border-white/10 pb-3">
           <span class="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#9dbcef]">
             TOTP · RFC 6238
