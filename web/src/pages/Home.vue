@@ -2,7 +2,6 @@
 // Secret TOTP berada di server; browser hanya menerima kode OTP saat diminta.
 import { computed, onUnmounted, ref } from 'vue'
 import { useToast } from '../composables/useToast.js'
-import BaseInput from '../components/BaseInput.vue'
 
 const { push } = useToast()
 const accounts = [
@@ -15,16 +14,10 @@ const accounts = [
 ].map((value) => ({ value, label: value }))
 
 const account = ref(accounts[0].value)
-const accountSearch = ref('')
 const code = ref('')
 const left = ref(0)
 const formError = ref('')
 let timer = null
-
-const filteredAccounts = computed(() => {
-  const query = accountSearch.value.trim().toLowerCase()
-  return query ? accounts.filter((item) => item.label.toLowerCase().includes(query)) : accounts
-})
 
 const displayCode = computed(() => {
   if (!code.value) return ''
@@ -46,16 +39,10 @@ function stop() {
 
 function selectAccount(value) {
   account.value = value
-  accountSearch.value = value
   stop()
   code.value = ''
   left.value = 0
   formError.value = ''
-}
-
-function matchAccount() {
-  const match = accounts.find((item) => item.label.toLowerCase() === accountSearch.value.trim().toLowerCase())
-  if (match) selectAccount(match.value)
 }
 
 async function generate() {
@@ -129,71 +116,18 @@ onUnmounted(() => {
     <!-- Grid Utama: Pilihan Akun (kiri) + Layar Token Digital (kanan) -->
     <div class="grid gap-5 lg:grid-cols-12">
       <!-- Panel Kiri: Pilih Akun -->
-      <section class="rounded-xl border border-[#dfe2e7] bg-white p-5 shadow-[0_2px_10px_rgba(22,25,31,0.03)] lg:col-span-7">
+      <section class="rounded-xl border border-[#dfe2e7] bg-white p-5 shadow-[0_2px_10px_rgba(22,25,31,0.03)] lg:col-span-12">
         <div class="space-y-4">
-          <BaseInput
-            v-model="accountSearch"
-            label="Cari akun"
-            list="otp-account-options"
-            placeholder="Ketik nama akun (mis. diskominfo)…"
-            autocomplete="off"
-            @change="matchAccount"
-          />
-          <datalist id="otp-account-options">
-            <option v-for="item in accounts" :key="item.value" :value="item.label" />
-          </datalist>
-
-          <div>
-            <div class="mb-2 flex items-center justify-between">
-              <span class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5b6270]">
-                Pilih akun ({{ filteredAccounts.length }})
-              </span>
-              <span class="font-mono text-[11px] text-[#7b818c]">{{ account }}</span>
-            </div>
-
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button
-                v-for="item in filteredAccounts"
-                :key="item.value"
-                type="button"
-                @click="selectAccount(item.value)"
-                :aria-pressed="account === item.value"
-                class="group flex items-center justify-between rounded-lg border px-3.5 py-3 text-left transition"
-                :class="
-                  account === item.value
-                    ? 'border-[#2563c9] bg-[#eaf1fd]/75 ring-2 ring-[#d3e1f8]'
-                    : 'border-[#dfe2e7] bg-white hover:border-[#9dbcef] hover:bg-[#f7f8fa]'
-                "
-              >
-                <div class="min-w-0">
-                  <span
-                    class="block truncate font-mono text-[13px] font-semibold"
-                    :class="account === item.value ? 'text-[#1a4a99]' : 'text-[#1b1e24]'"
-                  >
-                    {{ item.label }}
-                  </span>
-                  <span
-                    class="mt-0.5 block text-[11px]"
-                    :class="account === item.value ? 'text-[#2563c9]' : 'text-[#7b818c]'"
-                  >
-                    {{ account === item.value ? 'Akun aktif dipilih' : 'Klik untuk memilih' }}
-                  </span>
-                </div>
-                <span
-                  class="ml-2 h-2.5 w-2.5 shrink-0 rounded-full transition"
-                  :class="account === item.value ? 'bg-[#2563c9] shadow-[0_0_8px_rgba(37,99,201,0.55)]' : 'bg-[#dfe2e7] group-hover:bg-[#9dbcef]'"
-                />
-              </button>
-
-              <p
-                v-if="!filteredAccounts.length"
-                class="col-span-full rounded-lg border border-dashed border-[#dfe2e7] bg-[#f7f8fa] p-4 text-center text-[13px] text-[#5b6270]"
-              >
-                Akun tidak ditemukan.
-              </p>
-            </div>
-          </div>
-
+          <label class="block">
+            <span class="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5b6270]">Pilih akun</span>
+            <select
+              :value="account" required
+              class="w-full rounded-md border border-[#dfe2e7] bg-white px-3 py-2.5 text-[13px] text-[#1b1e24] outline-none transition focus:border-[#2563c9] focus:ring-3 focus:ring-[#eaf1fd]"
+              @change="selectAccount($event.target.value)"
+            >
+              <option v-for="item in accounts" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </select>
+          </label>
           <div
             v-if="formError"
             class="rounded-md border border-[#efc4c4] bg-[#fff7f7] px-3 py-2 text-xs font-medium text-[#b42f2f]"
